@@ -1,14 +1,17 @@
-# Hockey Card Sales — Upper Deck NHL box price tracker (Canada)
+# Hockey Card Sales — Upper Deck NHL box price tracker (Canada and US)
 
 Live at https://hockeycardsales.app
 
-Tracks hobby box, blaster and tin prices at Canadian retailers, flags sales, and shows the top
+Tracks hobby box, blaster and tin prices at Canadian and US retailers, flags sales, and shows the top
 hits / rookies for each product:
 
 - **Hockey** (site root): Upper Deck NHL products, every season.
 - **Baseball** (`/baseball/`): Topps and Bowman MLB products from 2020 on, including mega and value
   boxes. Jumbo and Breaker's Delight hobby boxes, and special editions like Celebration mega boxes, are
   tracked separately so they aren't compared with the regular version.
+
+Canadian stores (CAD) are at the site root and US stores (USD) under `/us/`, with a switch on every page. The two
+are never compared with each other. A store is US if it has `"country": "US"` in `config/stores.json`.
 
 **Hockey excludes:** AHL, PWHL, CHL/junior leagues, NCAA, Team Canada / Hockey Canada, Olympic
 and other international products, and cases, packs, tins, breaks and accessories.
@@ -44,11 +47,11 @@ old prices aren't shown as current. They come back by themselves after its next 
 
 | Path | What it is |
 |---|---|
-| `config/stores.json` | Stores to scrape. Add any Canadian **Shopify** or **WooCommerce** shop here — no code needed |
+| `config/stores.json` | Stores to scrape. Add any **Shopify**, **WooCommerce** or **BigCommerce** shop here — no code needed |
 | `data/hits.json` | Curated hockey top hits / Young Guns per product. Edit it to add new sets |
 | `data/hits_baseball.json` | Curated baseball key rookies (flagship) and 1st Bowman prospects (Bowman) |
 | `tracker/classify.py` | Rules for which listings count, which sport they belong to, and how they're grouped |
-| `tracker/scrapers.py` | Shopify + WooCommerce adapters (public product APIs) |
+| `tracker/scrapers.py` | Shopify and WooCommerce adapters (public product APIs), BigCommerce and Midwest Cards category pages |
 | `data/prices.db` | SQLite price history. A row is stored only when a price or stock status changes |
 | `web/template.html` | The site; `site/index.html` is generated from it |
 

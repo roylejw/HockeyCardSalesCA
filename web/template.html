@@ -11,14 +11,16 @@
 <meta property="og:title" content="{{PAGE_TITLE}}">
 <meta property="og:description" content="{{META_DESC}}">
 <meta property="og:url" content="{{CANONICAL}}">
+{{ALTERNATES}}
 <link rel="stylesheet" href="/style.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Hockey Card Sales","url":"https://hockeycardsales.app/"}</script>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <a class="brand" href="/">Hockey Card <span>Sales</span></a>
+    <a class="brand" href="{{HOME}}">Hockey Card <span>Sales</span></a>
     <nav class="sports" aria-label="Sport">{{NAV}}</nav>
+    <nav class="sports region" aria-label="Country">{{REGION_NAV}}</nav>
   </header>
   <h1 class="page-h1">{{H1}}</h1>
   <p class="sub tagline">{{INTRO}}</p>
@@ -212,7 +214,7 @@ function render() {
   const list = filtered();
   $("#count").textContent = `${list.length} product${list.length === 1 ? "" : "s"}`;
   $("#grid").innerHTML = list.length ? list.slice(0, shown).map(card).join("")
-    : `<div class="empty">No boxes match these filters.</div>`;
+    : `<div class="empty">${DATA.products.length ? "No boxes match these filters." : "No prices yet — they appear after the next check."}</div>`;
   $("#loadmore").hidden = list.length <= shown;
 }
 

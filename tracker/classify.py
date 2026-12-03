@@ -15,7 +15,7 @@ LINES = [
     (r"series (1|one|i)\b", "Series 1"),
     (r"series (2|two|ii)\b", "Series 2"),
     (r"extended", "Extended Series"),
-    (r"sp authentic", "SP Authentic"),
+    (r"\bsp\b.*\bauthentic\b", "SP Authentic"),
     (r"sp game used", "SP Game Used"),
     (r"\bspx\b", "SPx"),
     (r"artifacts?\b", "Artifacts"),
@@ -48,15 +48,17 @@ HOCKEY_EXCLUDE_RETAIL = re.compile(r"\bmega\b|\bvalue\b|\bhanger\b")  # baseball
 # Non-NHL leagues / international products the user doesn't want.
 EXCLUDE_LEAGUE = re.compile(
     r"\b(ahl|pwhl|chl|ohl|whl|qmjhl|ncaa|collegiate|team canada|hockey canada|juniors?|"
-    r"world juniors?|women'?s|olympics?|4 nations|memorial cup)\b"
+    r"world juniors?|women'?s|olympics?|4 nations|memorial cup|team usa)\b"
 )
 # Things that mention a box but aren't a single sealed hobby box, blaster or tin.
 EXCLUDE_FORMAT = re.compile(
     r"\bcase\b|\b\d+\s*-?\s*box(es)?\b|\bbreak\b|\bspot\b|random (team|player)|"
     r"acrylic|holder|display|protector|storage|binder|sleeve|toploader|empty|\bsingle\b|"
     r"\bhobby packs?\b|\bblaster pack\b|\bpack only\b|\blot of\b|\bbooster\b|gravity feed|"
-    r"\bstarter\b|\bmini tin\b|\bfat pack\b|\bretail box\b|\bmonster box\b|\bpaquets?\b"
+    r"\bstarter\b|\bmini tin\b|\bfat pack\b|\bretail box\b|\bmonster box\b|\bpaquets?\b|"
+    r"\brip (it|til)\b|\bripped\b|\btin \d+ pack\b|\bbox packs?\b|(?<!series )\b\d+[ -]tins?\b|#\s*[\d'/a-z]|\b(psa|sgc|bgs|cgc)\b|\brefractor\b"  # loose packs, tin lots, single cards
 )
+SEASON_SPACED = re.compile(r"\b(20\d\d) (\d\d)\b")
 SEASON_FULL = re.compile(r"\b(20\d\d)\s*[-/]\s*(20)?(\d\d)\b")
 SEASON_SHORT = re.compile(r"\b(\d\d)\s*[-/]\s*(\d\d)\b")
 YEAR = re.compile(r"\b(20[2-3]\d)\b")
@@ -83,7 +85,7 @@ def box_type_of(t, sport):
             return "Value"
         if re.search(r"\bhanger\b", t):
             return "Hanger"
-        if re.search(r"breaker'?s delight", t):
+        if re.search(r"\bdelight\b", t):
             return "Breaker's Delight"
         if "jumbo" in t:
             return "Jumbo"
@@ -96,6 +98,9 @@ def season_of(t, line=None):
     m = SEASON_FULL.search(t)
     if m:
         return f"{m.group(1)}-{m.group(3)}"
+    m = SEASON_SPACED.search(t)  # "2024 25 Upper Deck"
+    if m and int(m.group(2)) == (int(m.group(1)) + 1) % 100:
+        return f"{m.group(1)}-{m.group(2)}"
     m = SEASON_SHORT.search(t)
     if m and int(m.group(2)) == (int(m.group(1)) + 1) % 100:
         return f"20{m.group(1)}-{m.group(2)}"
@@ -132,6 +137,8 @@ def classify_hockey(t):
         return None
     line = next((name for pat, name in LINES if re.search(pat, t)), None) or line_from_title(t)
     season = season_of(t, line)
+    if re.search(r"\bcdd\b", t):  # a different box, sold only by Upper Deck's Certified Diamond Dealers
+        line += " CDD Exclusive"
     if not season:
         return None  # other single-year titles are almost always Team Canada / event products
     return {
@@ -147,26 +154,33 @@ BASEBALL_FIRST_YEAR = 2020
 
 # Topps (incl. Bowman) baseball lines. Order matters: most specific first.
 BASEBALL_LINES = [
-    (r"bowman chrome sapphire", "Bowman Chrome Sapphire"),
-    (r"bowman draft sapphire", "Bowman Draft Sapphire"),
+    (r"bowman chrome.*sapphire", "Bowman Chrome Sapphire"),
+    (r"bowman draft.*sapphire", "Bowman Draft Sapphire"),
+    (r"bowman.*sapphire", "Bowman Sapphire"),
     (r"bowman draft", "Bowman Draft"),
-    (r"bowman'?s best", "Bowman's Best"),
+    (r"bowman'?\s?s best", "Bowman's Best"),
     (r"bowman sterling", "Bowman Sterling"),
     (r"bowman platinum", "Bowman Platinum"),
     (r"bowman inception", "Bowman Inception"),
+    (r"bowman heritage", "Bowman Heritage"),
     (r"bowman chrome", "Bowman Chrome"),
     (r"bowman", "Bowman"),
+    (r"pro debut", "Topps Pro Debut"),
     (r"stadium club chrome", "Topps Stadium Club Chrome"),
     (r"stadium club", "Topps Stadium Club"),
     (r"allen (&|and) ginter chrome", "Topps Allen & Ginter Chrome"),
+    (r"allen (&|and) ginter x\b", "Topps Allen & Ginter X"),
     (r"allen (&|and) ginter|\ba ?& ?g\b", "Topps Allen & Ginter"),
     (r"gypsy queen", "Topps Gypsy Queen"),
     (r"heritage high number", "Topps Heritage High Number"),
+    (r"heritage mini\b", "Topps Heritage Mini"),
+    (r"heritage minor", "Topps Heritage Minor League"),
     (r"heritage", "Topps Heritage"),
+    (r"chrome update.*sapphire", "Topps Chrome Update Sapphire"),
+    (r"sapphire", "Topps Chrome Sapphire"),
     (r"chrome update", "Topps Chrome Update"),
-    (r"chrome sapphire", "Topps Chrome Sapphire"),
     (r"chrome black", "Topps Chrome Black"),
-    (r"cosmic chrome", "Topps Cosmic Chrome"),
+    (r"cosmic", "Topps Cosmic Chrome"),
     (r"chrome platinum", "Topps Chrome Platinum Anniversary"),
     (r"chrome.*logofractor|logofractor", "Topps Chrome Logofractor"),
     (r"chrome.*ben baller|ben baller", "Topps Chrome Ben Baller"),
@@ -185,6 +199,7 @@ BASEBALL_LINES = [
     (r"transcendent", "Topps Transcendent"),
     (r"big league", "Topps Big League"),
     (r"archives? signature", "Topps Archives Signature Series"),
+    (r"archives? snapshots", "Topps Archives Snapshots"),
     (r"archives?\b", "Topps Archives"),
     (r"opening day", "Topps Opening Day"),
     (r"\bfire\b", "Topps Fire"),
@@ -194,13 +209,15 @@ BASEBALL_LINES = [
     (r"triple threads", "Topps Triple Threads"),
     (r"five star", "Topps Five Star"),
     (r"clearly authentic", "Topps Clearly Authentic"),
-    (r"pro debut", "Topps Pro Debut"),
     (r"holiday", "Topps Holiday"),
     (r"\bjapan\b", "Topps Japan Edition"),
 ]
 # Lines that only exist for baseball, so a title without the word "baseball" is still safe.
 BASEBALL_EDITIONS = [(r"celebration", "Celebration"), (r"all[\s-]star game", "All-Star Game"),
-                     (r"\blite\b", "Lite"), (r"\bvending\b", "Vending"), (r"\b(1st|first) edition\b", "1st Edition")]
+                     (r"\blite\b", "Lite"), (r"\bvending\b", "Vending"),
+                     (r"\bcompact\b", "Compact"), (r"fanatics fest", "Fanatics Fest"),
+                     (r"fanatics(?! fest)", "Fanatics"), (r"\bmini box\b", "Mini"), (r"samurai japan", "Samurai Japan"),
+                     (r"\buk edition\b", "UK Edition"), (r"\b(1st|first) edition\b", "1st Edition")]
 BASEBALL_ONLY = {"Topps Series 1", "Topps Series 2", "Topps Update", "Topps Heritage", "Topps Heritage High Number",
                  "Topps Allen & Ginter", "Topps Gypsy Queen", "Bowman", "Bowman Chrome", "Bowman Draft",
                  "Topps Stadium Club", "Topps Archives"}
@@ -209,7 +226,7 @@ OTHER_SPORTS = re.compile(
     r"college|university|ncaa|bowman u|star wars|disney|marvel|pokemon|garbage pail|golf|tennis|racing|"
     r"nascar|wrestling)\b"
 )
-EXCLUDE_BASEBALL = re.compile(r"topps now|living set|complete set|factory set|team set|\bsticker|promotion")
+EXCLUDE_BASEBALL = re.compile(r"topps now|living set|complete set|\bfactory\b.*\bset\b|team set|\bsticker|promotion")
 
 
 def line_from_baseball_title(t, year):

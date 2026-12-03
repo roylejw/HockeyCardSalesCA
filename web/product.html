@@ -3,15 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{TITLE}} – Best Price in Canada | Hockey Card Sales</title>
+<title>{{TITLE}} – Best Price in {{PLACE}} | Hockey Card Sales</title>
 <meta name="description" content="{{DESC}}">
 <link rel="canonical" href="{{URL}}">
 <meta property="og:type" content="product">
 <meta property="og:site_name" content="Hockey Card Sales">
-<meta property="og:title" content="{{TITLE}} – Best Price in Canada">
+<meta property="og:title" content="{{TITLE}} – Best Price in {{PLACE}}">
 <meta property="og:description" content="{{DESC}}">
 <meta property="og:url" content="{{URL}}">
 <meta property="og:image" content="{{IMAGE}}">
+{{ALTERNATES}}
 <link rel="stylesheet" href="/style.css">
 <script type="application/ld+json">{{SCHEMA}}</script>
 <script type="application/ld+json">{{CRUMBS}}</script>
@@ -19,8 +20,9 @@
 <body>
 <div class="wrap">
   <header>
-    <a class="brand" href="/">Hockey Card <span>Sales</span></a>
+    <a class="brand" href="{{HOME}}">Hockey Card <span>Sales</span></a>
     <nav class="sports" aria-label="Sport">{{NAV}}</nav>
+    <nav class="sports region" aria-label="Country">{{REGION_NAV}}</nav>
   </header>
   <p class="sub tagline">{{TAGLINE}}</p>
 
@@ -31,7 +33,7 @@
     <div>
       <h1>{{TITLE}}</h1>
       <div class="meta"><span class="pill hobby">{{BOX_TYPE}}</span><span class="pill">{{SEASON}} {{SEASON_WORD}}</span> {{SALE}}</div>
-      <div class="prod-best">{{BEST}}</div>
+      <div class="prod-best">{{BEST}} <small>{{CURRENCY}}</small></div>
       <div class="sub">{{BEST_NOTE}}</div>
     </div>
   </div>
@@ -39,7 +41,7 @@
   <div class="two">
     <section class="panel">
       <table>
-        <tr><td><strong>Store</strong></td><td class="pr"><strong>Price (CAD)</strong></td></tr>
+        <tr><td><strong>Store</strong></td><td class="pr"><strong>Price ({{CURRENCY}})</strong></td></tr>
         {{ROWS}}
       </table>
     </section>

@@ -37,6 +37,9 @@ A listing counts as **on sale** (in stock, ≥5% off) when any of these is true:
 | **under other stores** | ≥10% below the median in-stock price at 2+ other stores |
 | **90-day low** | Cheapest this listing has been in 90 days |
 
+A store that can't be read for 3 days (`STALE_DAYS` in `tracker/__main__.py`) has its listings hidden, so
+old prices aren't shown as current. They come back by themselves after its next successful check.
+
 ## Files
 
 | Path | What it is |

@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SALE_MIN_PCT = 5          # ignore discounts smaller than this
 BELOW_MARKET_PCT = 10     # flag listings this far under the median of other stores
 HISTORY_DAYS = 90
+STALE_DAYS = 3            # hide a store's listings once it has gone this long without a successful check
 SITE_URL = "https://hockeycardsales.app"
 
 # Everything that differs between the sport pages. Hockey stays at the site root so existing links work.
@@ -120,12 +121,22 @@ def pct(old, new):
     return round((old - new) / old * 100, 1) if old and old > new else 0
 
 
+def fresh_stores(conn):
+    """{store: time of its latest successful run}, leaving out stores that have been failing for
+    STALE_DAYS. A listing is current only if that run saw it. Age is measured from the latest run of
+    any store, not from now, so if the whole job stops the site keeps its last prices."""
+    latest = conn.execute("SELECT MAX(ts) FROM runs").fetchone()[0]
+    if not latest:
+        return {}
+    cutoff = (datetime.fromisoformat(latest) - timedelta(days=STALE_DAYS)).isoformat()
+    return {r["store"]: r["ts"] for r in conn.execute(
+        "SELECT store, MAX(ts) ts FROM runs WHERE ok = 1 GROUP BY store HAVING MAX(ts) >= ?", (cutoff,))}
+
+
 def load_products(conn):
     """Current listings with price history and sale signals, grouped into products per sport."""
     since = (datetime.now(timezone.utc) - timedelta(days=HISTORY_DAYS)).isoformat()
-    # A listing is current only if its store's latest successful run saw it.
-    last_ok = {r["store"]: r["ts"] for r in conn.execute(
-        "SELECT store, MAX(ts) ts FROM runs WHERE ok = 1 GROUP BY store")}
+    last_ok = fresh_stores(conn)
 
     grouped = {}
     for l in conn.execute("SELECT * FROM listings"):

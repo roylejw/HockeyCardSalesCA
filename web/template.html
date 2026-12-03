@@ -232,7 +232,7 @@ function renderDeals() {
 function renderStores() {
   $("#stores").innerHTML = DATA.runs.map(r => r.ok
     ? `<span>${esc(r.store)} · ${r.listings}</span>`
-    : `<span class="bad" title="${esc(r.error)}">${esc(r.store)} · failed</span>`).join("");
+    : `<span class="bad" title="${esc(r.error)}">${esc(r.store)} · ${r.listings ? "last check failed" : "unavailable"}</span>`).join("");
 }
 
 init();

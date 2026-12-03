@@ -27,9 +27,13 @@ jobs:
     timeout-minutes: 30
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy_retry.outputs.page_url }}
     steps:
+      # Check out the branch as it is now, not as it was when the run was triggered. A run that queued
+      # behind another one would otherwise start from an old commit and have its push rejected.
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
       - uses: actions/setup-python@v5
         with:
@@ -52,11 +56,21 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/prices.db
           git diff --cached --quiet || git commit -m "Update prices $(date -u +%F)"
-          git push
+          git pull --rebase origin main   # in case code was pushed while the scrape was running
+          git push origin HEAD:main
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+
+      # GitHub sometimes can't find the artifact uploaded a second earlier ("No artifacts named
+      # github-pages were found"), so wait and try once more before failing the run.
       - id: deploy
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.deploy.outcome == 'failure'
+        run: sleep 60
+      - id: deploy_retry
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4

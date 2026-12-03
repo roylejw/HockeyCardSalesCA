@@ -152,14 +152,16 @@ function saleBadges(l) {
 }
 
 function sparkline(p) {
-  // Cheapest in-stock price per day across all stores.
-  const byDay = {};
-  for (const l of p.listings) for (const [d, pr] of l.history) byDay[d] = Math.min(byDay[d] ?? Infinity, pr);
-  const pts = Object.entries(byDay).sort();
-  if (pts.length < 2) return "";
+  // Cheapest price across all stores. Each listing's history holds only its changes, so a price
+  // carries forward until the next one, and the line is drawn as steps on a real time scale.
+  const end = DATA.checked.slice(0, 10);
+  const days = [...new Set([...p.listings.flatMap(l => l.history.map(h => h[0])), end])].sort();
+  if (days.length < 2) return "";
+  const pts = days.map(d => [d, Math.min(...p.listings.map(l => l.history.findLast(h => h[0] <= d)?.[1] ?? Infinity))]);
   const vals = pts.map(x => x[1]), lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || 1;
-  const W = 300, H = 30;
-  const path = pts.map(([, v], i) => `${(i / (pts.length - 1) * W).toFixed(1)},${(H - (v - lo) / span * (H - 4) - 2).toFixed(1)}`).join(" ");
+  const W = 300, H = 30, t0 = Date.parse(days[0]), t1 = Date.parse(end);
+  const x = d => ((Date.parse(d) - t0) / (t1 - t0) * W).toFixed(1), y = v => (H - (v - lo) / span * (H - 4) - 2).toFixed(1);
+  const path = pts.map(([d, v], i) => (i ? `${x(d)},${y(pts[i - 1][1])} ` : "") + `${x(d)},${y(v)}`).join(" ");
   return `<div class="spark"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Lowest price history">
     <polyline points="${path}" fill="none" stroke="currentColor" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>
     <div class="lbl"><span>${pts[0][0]}</span><span>low ${money(lo)} · high ${money(hi)}</span><span>${pts.at(-1)[0]}</span></div></div>`;

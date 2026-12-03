@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS listings (
     first_seen TEXT NOT NULL,
     last_seen TEXT NOT NULL
 );
+-- One row per change: a price holds until the listing's next row.
 CREATE TABLE IF NOT EXISTS prices (
     listing_id INTEGER NOT NULL REFERENCES listings(id),
     ts TEXT NOT NULL,
@@ -41,7 +42,23 @@ def connect():
     cols = {r["name"] for r in conn.execute("PRAGMA table_info(listings)")}
     if "sport" not in cols:  # databases created before baseball was added
         conn.execute("ALTER TABLE listings ADD COLUMN sport TEXT NOT NULL DEFAULT 'hockey'")
+    if conn.execute("PRAGMA user_version").fetchone()[0] < 1:
+        compact(conn)  # databases created when every run stored every price
     return conn
+
+
+def compact(conn):
+    """Drop price rows that repeat the listing's previous row, then shrink the file."""
+    conn.execute("""
+        DELETE FROM prices WHERE rowid IN (
+            SELECT rowid FROM (
+                SELECT rowid, price, regular, in_stock, LAG(ts) OVER w AS prev_ts, LAG(price) OVER w AS prev_price,
+                       LAG(regular) OVER w AS prev_regular, LAG(in_stock) OVER w AS prev_stock
+                FROM prices WINDOW w AS (PARTITION BY listing_id ORDER BY ts, rowid))
+            WHERE prev_ts IS NOT NULL AND price = prev_price AND regular IS prev_regular AND in_stock = prev_stock)""")
+    conn.execute("PRAGMA user_version = 1")
+    conn.commit()
+    conn.execute("VACUUM")
 
 
 def upsert_listing(conn, store, item, info, ts):
@@ -57,6 +74,11 @@ def upsert_listing(conn, store, item, info, ts):
 
 
 def record_price(conn, listing_id, item, ts):
+    """Store the price only if it, the regular price or the stock status changed since the last row."""
+    last = conn.execute("SELECT price, regular, in_stock FROM prices WHERE listing_id = ? ORDER BY ts DESC LIMIT 1",
+                        (listing_id,)).fetchone()
+    if last and tuple(last) == (item["price"], item["regular"], int(item["in_stock"])):
+        return
     conn.execute(
         "INSERT INTO prices (listing_id, ts, price, regular, in_stock) VALUES (?, ?, ?, ?, ?)",
         (listing_id, ts, item["price"], item["regular"], int(item["in_stock"])),

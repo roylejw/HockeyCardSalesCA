@@ -49,7 +49,7 @@ old prices aren't shown as current. They come back by themselves after its next 
 | `data/hits_baseball.json` | Curated baseball key rookies (flagship) and 1st Bowman prospects (Bowman) |
 | `tracker/classify.py` | Rules for which listings count, which sport they belong to, and how they're grouped |
 | `tracker/scrapers.py` | Shopify + WooCommerce adapters (public product APIs) |
-| `data/prices.db` | SQLite price history |
+| `data/prices.db` | SQLite price history. A row is stored only when a price or stock status changes |
 | `web/template.html` | The site; `site/index.html` is generated from it |
 
 ### Adding a store

@@ -133,6 +133,14 @@ def fresh_stores(conn):
         "SELECT store, MAX(ts) ts FROM runs WHERE ok = 1 GROUP BY store HAVING MAX(ts) >= ?", (cutoff,))}
 
 
+def price_history(conn, listing_id, since):
+    """The listing's price changes since `since`, starting with the price already in effect then."""
+    rows = [dict(r) for r in conn.execute(
+        "SELECT ts, price, regular, in_stock FROM prices WHERE listing_id = ? ORDER BY ts", (listing_id,))]
+    before = [r for r in rows if r["ts"] < since]
+    return [dict(r, ts=since) for r in before[-1:]] + [r for r in rows if r["ts"] >= since]
+
+
 def load_products(conn):
     """Current listings with price history and sale signals, grouped into products per sport."""
     since = (datetime.now(timezone.utc) - timedelta(days=HISTORY_DAYS)).isoformat()
@@ -142,9 +150,7 @@ def load_products(conn):
     for l in conn.execute("SELECT * FROM listings"):
         if l["last_seen"] != last_ok.get(l["store"]):
             continue
-        hist = [dict(h) for h in conn.execute(
-            "SELECT ts, price, regular, in_stock FROM prices WHERE listing_id = ? AND ts >= ? ORDER BY ts",
-            (l["id"], since))]
+        hist = price_history(conn, l["id"], since)
         if not hist:
             continue
         cur = hist[-1]
@@ -159,7 +165,7 @@ def load_products(conn):
             "previous_price": earlier,
             "high_90d": max(h["price"] for h in hist),
             "low_90d": min(h["price"] for h in hist),
-            "history": [[h["ts"][:10], h["price"]] for h in hist],
+            "history": [[h["ts"][:10], h["price"]] for h in hist],  # changes only; see sparkline()
         })
 
     hits = {s: json.loads((ROOT / "data" / cfg["hits_file"]).read_text()) for s, cfg in SPORTS.items()}
